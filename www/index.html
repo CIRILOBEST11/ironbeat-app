@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>IronBeat – Treinos e Músicas</title>
+<meta name="claude:search" content="IronBeat é um app mobile em modo escuro para musculação com player de músicas offline. Crie fichas de treino por dia da semana, execute com cronômetro, timer de descanso e histórico fantasma de cargas, acompanhe gráficos de evolução e ouça músicas importadas num mini-player fixo. Visual roxo e rosa neon, semelhante a apps como Hevy ou Strong.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="tw.css">
+<script src="lib/react.production.min.js"></script>
+<script src="lib/react-dom.production.min.js"></script>
+<script src="lib/htm.umd.js"></script>
+<script src="lib/lucide.min.js"></script>
+<script src="lib/chart.umd.min.js"></script>
+<style>
+:root{--bg:#09090b;--card:#18181b;--violet:#8b5cf6;--pink:#ec4899;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{background:var(--bg);color:#fafafa;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.inp{width:100%;background:var(--bg);border:1px solid #27272a;border-radius:.75rem;padding:.55rem .4rem;text-align:center;font-weight:600;color:#fff;outline:none}
+.inp:focus{border-color:var(--violet)}.inp::placeholder{color:#52525b;font-weight:400}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const{useState,useEffect,useRef,useMemo}=React;
+const html=htm.bind((t,p,...c)=>React.createElement(t,p&&p.class?{...p,className:p.class,class:undefined}:p,...c));
+const REMADA='data:image/jpeg;base64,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';
+const uid=()=>Math.random().toString(36).slice(2,8);
+const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const z=n=>String(n).padStart(2,'0'),hms=s=>z(s/3600|0)+':'+z(s/60%60|0)+':'+z(s%60),ms=s=>z(s/60|0)+':'+z(s%60);
+const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('sv')};
+const dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const rnd=(n,x)=>{let r;do r=Math.random()*n|0;while(r===x);return r};
+const pr=(x,g)=>!!g&&+x.kg>0&&(+x.kg>g.kg||+x.kg*(+x.reps||0)>g.kg*g.reps);
+let AC;const ac=()=>AC||(AC=new(window.AudioContext||window.webkitAudioContext)());
+const beep=()=>{try{const a=ac(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+1);o.start();o.stop(t+1);navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}};
+const I=({n,s=20,c=''})=>{const d=window.lucide&&lucide.icons&&lucide.icons[n];return html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class=${c}>${(Array.isArray(d)?(d[0]==='svg'?d[2]:d):[]).map(([t,a],i)=>React.createElement(t,{...a,key:i}))}</svg>`};
+
+/* Armazenamento: localStorage (treinos) e IndexedDB (áudios) */
+const useLS=(k,d)=>{const[v,s]=useState(()=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}});useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},[v]);return[v,s]};
+const db=()=>new Promise((r,j)=>{const q=indexedDB.open('ironbeat',1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const tx=async(m,f)=>{const d=await db();return new Promise((r,j)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>r(q.result);t.onerror=()=>j(t.error)})};
+
+/* Dados de exemplo: 2 treinos e 5 sessões de histórico cada */
+const mk=(id,name,rest,reps)=>({id,name,rest,sets:[{reps},{reps},{reps}]});
+const PLANS=[
+ {id:'A',name:'Treino A – Peito e Tríceps',days:[0,3],ex:[mk('a1','Supino Reto com Barra',90,10),mk('a2','Supino Inclinado com Halteres',75,10),mk('a3','Tríceps Pulley',60,12)]},
+ {id:'B',name:'Treino B – Costas e Bíceps',days:[1,4],ex:[mk('b1','Remada Sentada no Cabo',75,10),mk('b2','Puxada Frontal',75,10),mk('b3','Rosca Direta',60,12)]}];
+const BASE={a1:60,a2:22,a3:30,b1:45,b2:50,b3:25};
+const LOGS=PLANS.flatMap((p,pi)=>[0,1,2,3,4].map(i=>({id:uid(),pid:p.id,date:day(34-7*i-pi),dur:3000+i*90,ex:Object.fromEntries(p.ex.map(e=>[e.id,e.sets.map((s,j)=>({kg:BASE[e.id]+i*2.5,reps:s.reps-(j>1?1:0)}))]))})));
+
+/* Áudio: faixas de teste sintetizadas + player único */
+const wav=(f,bpm)=>{const r=8000,n=r*20,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,r,true);b.setUint32(28,r*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);for(let i=0;i<n;i++){const t=i/r,q=t*bpm/60,e=Math.exp(-(q%1)*5),fr=f*[1,1,1.25,1.5][(q|0)&3];b.setInt16(44+i*2,(Math.sin(6.283*fr*t)*.6+Math.sin(12.566*fr*t)*.2)*e*14000,true)}return new Blob([b],{type:'audio/wav'})};
+const DEMO=[['Beat Roxo (128 BPM)',220,128],['Neon Pump (140 BPM)',260,140],['Cardio Drive (150 BPM)',196,150]].map(([name,f,b])=>({id:'d'+b,name,blob:wav(f,b),demo:1}));
+const AU=new Audio(),go=()=>AU.play().catch(()=>{});
+
+/* Busca de imagem simulada: Remada usa a ilustração enviada; os demais, pictograma animado + dica */
+const seen=new Set(),KB=[[/supino|peito|crucifixo/i,'Peitoral e tríceps','Escápulas firmes no banco, desça até a linha do peito e empurre sem travar os cotovelos.'],[/tr[ií]ceps/i,'Tríceps','Cotovelos junto ao corpo; estenda por completo e volte devagar.'],[/remada|puxada/i,'Dorsais e bíceps','Puxe levando os cotovelos para trás, peito aberto e coluna neutra.'],[/rosca|b[ií]ceps/i,'Bíceps','Cotovelos fixos; suba sem balançar o tronco e controle a descida.'],[/agacha|leg|cadeira/i,'Quadríceps e glúteos','Joelhos alinhados aos pés, coluna neutra, desça até 90 graus.']];
+function ExImg({name}){
+ const[ok,setOk]=useState(seen.has(name));
+ useEffect(()=>{if(ok)return;const t=setTimeout(()=>{seen.add(name);setOk(true)},900);return()=>clearTimeout(t)},[]);
+ const k=KB.find(x=>x[0].test(name))||[0,'Corpo todo','Mantenha a postura neutra e controle a descida por 2 a 3 segundos.'];
+ return html`<div class="mx-3 mb-3 rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800">
+  ${!ok?html`<div class="h-40 grid place-items-center text-xs text-zinc-500 animate-pulse">Buscando ilustração de “${name}”…</div>`
+  :html`<div>${/remada/i.test(name)?html`<img src=${REMADA} alt=${name} class="w-full bg-white"/>`:html`<div class="h-40 grid place-items-center bg-gradient-to-br from-violet-600/30 to-pink-600/30"><div class="animate-bounce text-pink-300"><${I} n="Dumbbell" s=${56}/></div></div>`}
+   <div class="p-3 text-xs"><div class="font-semibold text-violet-300 mb-1">${k[1]}</div><div class="text-zinc-400">${k[2]}</div></div></div>`}</div>`}
+
+function Prog(){const[p,s]=useState(0);useEffect(()=>{const f=()=>s(AU.duration?AU.currentTime/AU.duration:0);AU.addEventListener('timeupdate',f);return()=>AU.removeEventListener('timeupdate',f)},[]);return html`<div class="h-1 bg-zinc-800"><div class="h-full bg-gradient-to-r from-violet-500 to-pink-500" style=${{width:p*100+'%'}}></div></div>`}
+
+function Chart2({pts}){
+ const r=useRef(),k=JSON.stringify(pts),ax=c=>({ticks:{color:c,font:{size:9}}});
+ useEffect(()=>{const c=new Chart(r.current,{type:'line',data:{labels:pts.map(p=>p.d),datasets:[
+  {data:pts.map(p=>p.kg),borderColor:'#8b5cf6',backgroundColor:'#8b5cf6',tension:.35,yAxisID:'y'},
+  {data:pts.map(p=>p.vol),borderColor:'#ec4899',backgroundColor:'#ec4899',tension:.35,yAxisID:'y1'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{...ax('#71717a'),grid:{display:false}},y:{...ax('#a78bfa'),grid:{color:'#27272a'}},y1:{...ax('#f472b6'),position:'right',grid:{display:false}}}}});
+  return()=>c.destroy()},[k]);
+ return html`<canvas ref=${r}></canvas>`}
+
+function RunBar({run,rest,setRest,finish}){
+ const[,t]=useState(0);
+ useEffect(()=>{const i=setInterval(()=>t(x=>x+1),250);return()=>clearInterval(i)},[]);
+ useEffect(()=>{if(rest&&!rest.fin&&Date.now()>=rest.end){beep();setRest(r=>r&&{...r,fin:true})}});
+ useEffect(()=>{if(rest&&rest.fin){const x=setTimeout(()=>setRest(null),6000);return()=>clearTimeout(x)}},[rest&&rest.fin]);
+ const el=Math.floor((Date.now()-run.start)/1000),left=rest?Math.max(0,Math.ceil((rest.end-Date.now())/1000)):0;
+ return html`<div class="fixed top-0 inset-x-0 max-w-md mx-auto z-50 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 pb-2 pt-[calc(env(safe-area-inset-top)_+_0.5rem)]">
+  <div class="flex items-center justify-between">
+   <div><div class="text-xs text-pink-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-pink-500 animate-pulse"></span>Treino em andamento</div><div class="text-2xl font-bold tabular-nums">${hms(el)}</div></div>
+   <button onClick=${finish} class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-pink-500 font-bold text-sm">Terminar Treino</button></div>
+  ${rest&&html`<div class=${'mt-2 rounded-xl px-3 py-2 flex items-center gap-3 '+(rest.fin?'bg-pink-500 animate-pulse':'bg-zinc-900')}>
+   <${I} n="Timer" s=${18}/>
+   <div class="flex-1 min-w-0"><div class="text-xs truncate">${rest.fin?'Descanso finalizado! Hora da próxima série':'Descanso: '+rest.name}</div>
+   ${!rest.fin&&html`<div class="h-1 mt-1 rounded bg-zinc-800"><div class="h-full rounded bg-gradient-to-r from-violet-500 to-pink-500" style=${{width:(left/rest.total*100)+'%'}}></div></div>`}</div>
+   <div class="font-bold tabular-nums">${rest.fin?'00:00':ms(left)}</div>
+   <button onClick=${()=>setRest(null)} class="text-xs underline">${rest.fin?'OK':'Pular'}</button></div>`}</div>`}
+
+function Plan({p,plans,setPlans,logs,run,setRun,setRest,back}){
+ const[edit,setEdit]=useState(!p.ex.length),[open,setOpen]=useState({}),[w,setW]=useState(''),[nn,setNn]=useState('');
+ const mine=run&&run.pid===p.id,ed=edit&&!mine;
+ const last=useMemo(()=>logs.filter(l=>l.pid===p.id).sort((a,b)=>a.date<b.date?1:-1)[0],[logs,p.id]);
+ const up=f=>setPlans(ps=>ps.map(x=>x.id===p.id?f(x):x));
+ const upE=(id,f)=>up(x=>({...x,ex:x.ex.map(e=>e.id===id?f(e):e)}));
+ const tog=i=>{const o=plans.find(x=>x.id!==p.id&&x.days.includes(i));if(o){setW(DAYS[i]+' já pertence a “'+o.name+'”. Escolha outro dia.');setTimeout(()=>setW(''),3500);return}up(x=>({...x,days:x.days.includes(i)?x.days.filter(d=>d!==i):[...x.days,i]}))};
+ const add=()=>{if(!nn.trim())return;const id=uid();up(x=>({...x,ex:[...x.ex,{id,name:nn.trim(),rest:60,sets:[{reps:10},{reps:10},{reps:10}]}]}));setOpen(o=>({...o,[id]:1}));setNn('')};
+ const sv=(id,j,pt)=>setRun(r=>({...r,data:{...r.data,[id]:r.data[id].map((s,k)=>k===j?{...s,...pt}:s)}}));
+ const chk=(e,j,g)=>{try{ac().resume()}catch{}const x=run.data[e.id][j],nd=!x.done;sv(e.id,j,{done:nd,kg:x.kg||(g?g.kg:''),reps:x.reps||(g?g.reps:e.sets[j].reps)});if(nd)setRest({end:Date.now()+e.rest*1000,total:e.rest,name:e.name})};
+ const start=()=>{setEdit(false);setRun({pid:p.id,start:Date.now(),data:Object.fromEntries(p.ex.map(e=>[e.id,e.sets.map(()=>({kg:'',reps:'',done:false}))]))})};
+ return html`<div class="space-y-4">
+  <div class="flex items-center gap-2">
+   <button aria-label="Voltar" onClick=${back} class="p-2 -ml-2 rounded-xl text-zinc-400"><${I} n="ChevronLeft"/></button>
+   ${ed?html`<input class="inp !text-left !text-lg flex-1" value=${p.name} onChange=${v=>up(x=>({...x,name:v.target.value}))}/>`:html`<h1 class="text-xl font-bold flex-1 leading-tight">${p.name}</h1>`}
+   ${!mine&&html`<button aria-label=${edit?'Concluir edição':'Editar treino'} onClick=${()=>setEdit(!edit)} class=${'p-2.5 rounded-xl '+(edit?'bg-gradient-to-br from-violet-500 to-pink-500':'bg-zinc-900 text-zinc-300')}><${I} n=${edit?'Check':'Pencil'} s=${18}/></button>`}</div>
+  <div><div class="flex gap-1.5">${DAYS.map((d,i)=>{const o=plans.find(x=>x.id!==p.id&&x.days.includes(i)),on=p.days.includes(i);
+   return html`<button key=${i} onClick=${()=>ed&&tog(i)} class=${'flex-1 py-2 rounded-xl text-xs font-semibold border '+(on?'bg-gradient-to-b from-violet-500 to-pink-500 border-transparent':ed&&o?'border-zinc-800 text-zinc-600 line-through bg-zinc-900/40':'border-zinc-800 bg-zinc-900 text-zinc-300')}>${d}${ed&&o?html`<div class="flex justify-center"><${I} n="Lock" s=${10}/></div>`:''}</button>`})}</div>
+   ${w&&html`<div class="mt-2 text-xs text-pink-300 bg-pink-500/10 border border-pink-500/40 rounded-lg px-3 py-2">${w}</div>`}
+   ${ed&&html`<p class="mt-1.5 text-xs text-zinc-500">Cada dia pertence a um só treino. Dias com cadeado já estão em uso.</p>`}</div>
+  ${!ed&&!mine&&p.ex.length>0&&html`<button disabled=${!!run} onClick=${start} class=${'w-full py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 bg-gradient-to-r from-violet-500 to-pink-500 shadow-[0_0_28px_#ec489966] '+(run?'opacity-40':'')}><${I} n="Play"/>Iniciar Treino</button>`}
+  ${last&&!ed&&html`<p class="text-xs text-zinc-500">Último treino em ${dm(last.date)}, duração de ${Math.round(last.dur/60)} min. Os valores dele aparecem em cinza como referência.</p>`}
+  ${p.ex.map(e=>{const d=mine&&run.data[e.id],gh=last&&last.ex[e.id]||[],any=d&&d.some((x,j)=>pr(x,gh[j]));
+   return html`<div key=${e.id} class=${'rounded-2xl bg-zinc-900 border overflow-hidden '+(any?'border-pink-500 shadow-[0_0_20px_#ec489955]':'border-zinc-800')}>
+    <button onClick=${()=>setOpen(o=>({...o,[e.id]:!o[e.id]}))} class="w-full flex items-center gap-3 p-3 text-left">
+     <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 grid place-items-center"><${I} n="Dumbbell" s=${18}/></div>
+     <div class="flex-1 min-w-0"><div class="font-semibold truncate">${e.name}</div><div class="text-xs text-zinc-500">${e.sets.length} séries, descanso de ${e.rest}s</div></div>
+     ${any&&html`<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-pink-500 flex items-center gap-1"><${I} n="TrendingUp" s=${12}/>Força</span>`}
+     <${I} n="ChevronDown" c=${'text-zinc-500 transition-transform '+(open[e.id]?'rotate-180':'')}/></button>
+    ${open[e.id]&&html`<${ExImg} name=${e.name}/>`}
+    <div class="px-3 pb-3 space-y-1.5">
+     ${ed&&html`<div class="flex items-center gap-2 text-xs text-zinc-400 pb-1">Descanso padrão<input type="number" min="0" class="inp !w-20" value=${e.rest} onChange=${v=>upE(e.id,x=>({...x,rest:+v.target.value||0}))}/>s
+      <button aria-label="Remover exercício" class="ml-auto text-pink-400 p-1" onClick=${()=>up(x=>({...x,ex:x.ex.filter(y=>y.id!==e.id)}))}><${I} n="Trash2" s=${16}/></button></div>`}
+     ${e.sets.map((s,j)=>{const g=gh[j];
+      if(mine){const x=d[j],hit=pr(x,g);return html`<div key=${j} class=${'grid grid-cols-[26px_1fr_1fr_44px] gap-2 items-center rounded-xl p-1.5 '+(hit?'ring-2 ring-pink-500 shadow-[0_0_14px_#ec4899aa] bg-pink-500/10':x.done?'bg-violet-500/10':'')}>
+       <span class="text-xs text-zinc-500 text-center">${hit?html`<${I} n="TrendingUp" s=${14} c="text-pink-400"/>`:j+1}</span>
+       <input type="number" inputMode="decimal" class="inp" placeholder=${g?g.kg+' kg':'kg'} value=${x.kg} onChange=${v=>sv(e.id,j,{kg:v.target.value})}/>
+       <input type="number" inputMode="numeric" class="inp" placeholder=${g?g.reps+' reps':'reps'} value=${x.reps} onChange=${v=>sv(e.id,j,{reps:v.target.value})}/>
+       <button aria-label="Concluir série" onClick=${()=>chk(e,j,g)} class=${'h-10 rounded-xl grid place-items-center '+(x.done?'bg-gradient-to-br from-violet-500 to-pink-500':'bg-zinc-800 text-zinc-400')}><${I} n="Check" s=${18}/></button></div>`}
+      return html`<div key=${j} class="flex items-center gap-2 text-sm"><span class="w-14 text-zinc-500">Série ${j+1}</span>
+       ${ed?html`<input type="number" class="inp !w-20" value=${s.reps} onChange=${v=>upE(e.id,x=>({...x,sets:x.sets.map((y,k)=>k===j?{reps:+v.target.value||0}:y)}))}/><span class="text-zinc-400">reps de meta</span>
+        ${e.sets.length>1&&html`<button aria-label="Remover série" class="ml-auto text-zinc-500 p-1" onClick=${()=>upE(e.id,x=>({...x,sets:x.sets.filter((_,k)=>k!==j)}))}><${I} n="X" s=${16}/></button>`}`
+       :html`<span>${s.reps} reps</span>${g&&html`<span class="ml-auto text-xs text-zinc-500">último: ${g.kg}kg × ${g.reps}</span>`}`}</div>`})}
+     ${ed&&html`<button onClick=${()=>upE(e.id,x=>({...x,sets:[...x.sets,{reps:x.sets.length?x.sets[x.sets.length-1].reps:10}]}))} class="w-full py-2 rounded-xl border border-dashed border-zinc-700 text-sm text-zinc-300 flex items-center justify-center gap-1"><${I} n="Plus" s=${16}/>Adicionar Série</button>`}
+    </div></div>`})}
+  ${ed&&html`<div class="flex gap-2"><input class="inp !text-left flex-1" placeholder="Nome do exercício (ex.: Crucifixo)" value=${nn} onChange=${v=>setNn(v.target.value)} onKeyDown=${v=>v.key==='Enter'&&add()}/><button onClick=${add} class="px-4 rounded-xl bg-gradient-to-r from-violet-500 to-pink-500 font-semibold text-sm">Adicionar</button></div>
+   <button onClick=${()=>{setPlans(ps=>ps.filter(x=>x.id!==p.id));back()}} class="w-full py-2 text-sm text-pink-400">Excluir este treino</button>`}
+ </div>`}
+
+function Treinos(P){
+ const{plans,setPlans,run}=P,[sel,setSel]=useState(null),p=plans.find(x=>x.id===sel),hoje=(new Date().getDay()+6)%7;
+ if(p)return html`<${Plan} ...${P} key=${p.id} p=${p} back=${()=>setSel(null)}/>`;
+ return html`<div><div class="flex items-center justify-between mb-5"><div><h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-400 to-pink-400">Meus Treinos</h1><p class="text-sm text-zinc-500">Toque em um treino para ver os exercícios e iniciar.</p></div>
+  <button aria-label="Novo treino" onClick=${()=>{const id=uid();setPlans(ps=>[...ps,{id,name:'Novo treino',days:[],ex:[]}]);setSel(id)}} class="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-500 to-pink-500 grid place-items-center shadow-[0_0_24px_#ec489966]"><${I} n="Plus" s=${26}/></button></div>
+  <div class="space-y-3">${plans.map(x=>{const tag=run&&run.pid===x.id?'Em andamento':x.days.includes(hoje)?'Hoje':'';
+   return html`<button key=${x.id} onClick=${()=>setSel(x.id)} class="w-full text-left rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
+    <div class="flex items-center justify-between gap-2"><div class="font-semibold">${x.name}</div>${tag&&html`<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-pink-500 shrink-0">${tag}</span>`}</div>
+    <div class="mt-3 flex gap-1.5">${DAYS.map((d,i)=>html`<span key=${i} class=${'flex-1 text-center py-1 rounded-lg text-xs '+(x.days.includes(i)?'bg-violet-500/25 text-violet-200 font-semibold':'bg-zinc-950 text-zinc-600')}>${d}</span>`)}</div>
+    <div class="mt-2 text-xs text-zinc-500">${x.ex.length} exercícios</div></button>`})}
+   ${!plans.length&&html`<p class="text-center text-zinc-500 py-10">Nenhum treino ainda. Toque em + para criar o primeiro.</p>`}</div></div>`}
+
+function Resultados({plans,logs,rp,setRp}){
+ const p=plans.find(x=>x.id===rp)||plans[0];
+ return html`<div class="space-y-4"><h1 class="text-2xl font-bold">Resultados</h1>
+  <div class="flex gap-2 overflow-x-auto pb-1">${plans.map(x=>html`<button key=${x.id} onClick=${()=>setRp(x.id)} class=${'shrink-0 px-4 py-2 rounded-full text-sm font-semibold border '+(p&&p.id===x.id?'bg-gradient-to-r from-violet-500 to-pink-500 border-transparent':'bg-zinc-900 border-zinc-800 text-zinc-400')}>${x.name.split(' – ')[0]}</button>`)}</div>
+  <p class="text-xs flex gap-4"><span class="text-violet-400">● Carga máxima (kg)</span><span class="text-pink-400">● Volume total (kg × reps)</span></p>
+  ${p&&p.ex.map(e=>{const pts=logs.filter(l=>l.pid===p.id&&l.ex[e.id]).sort((a,b)=>a.date<b.date?-1:1).map(l=>({d:dm(l.date),kg:Math.max(...l.ex[e.id].map(s=>s.kg)),vol:l.ex[e.id].reduce((a,s)=>a+s.kg*s.reps,0)})),a=pts[0],b=pts[pts.length-1];
+   return html`<div key=${e.id} class="rounded-2xl bg-zinc-900 border border-zinc-800 p-3"><div class="font-semibold mb-2">${e.name}</div>
+    ${b?html`<div class="flex gap-3"><div class="flex-1 min-w-0 h-40 relative"><${Chart2} pts=${pts}/></div>
+     <div class="w-24 shrink-0 text-xs space-y-2"><div><div class="text-zinc-500">Carga máx.</div><div class="text-lg font-bold text-violet-400">${b.kg} kg</div></div><div><div class="text-zinc-500">Volume</div><div class="font-bold text-pink-400">${b.vol} kg</div></div><div class="flex items-center gap-1 text-emerald-400 font-semibold"><${I} n="TrendingUp" s=${14}/>${a.kg?Math.round((b.kg/a.kg-1)*100):0}%</div></div></div>`:html`<p class="text-sm text-zinc-500">Sem registros ainda. Conclua um treino para ver o gráfico.</p>`}</div>`})}</div>`}
+
+function Musicas({songs,cid,pl,click,imp,del}){
+ return html`<div><div class="flex items-center justify-between mb-2"><h1 class="text-2xl font-bold">Músicas</h1>
+  <label class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-pink-500 text-sm font-semibold flex gap-1.5 items-center cursor-pointer"><${I} n="Upload" s=${16}/>Importar<input type="file" multiple accept="audio/*" class="hidden" onChange=${imp}/></label></div>
+  <p class="text-sm text-zinc-500 mb-4">Importe mp3, wav ou m4a. Os arquivos ficam salvos no navegador e tocam sem internet.</p>
+  <div class="space-y-2">${songs.map((s,i)=>{const on=s.id===cid;return html`<div key=${s.id} class=${'flex items-center gap-2 rounded-2xl p-3 bg-zinc-900 border '+(on?'border-pink-500/60 shadow-[0_0_16px_#8b5cf655]':'border-zinc-800')}>
+   <button onClick=${()=>click(i)} class="flex-1 min-w-0 flex items-center gap-3 text-left">
+    <span class=${'w-9 h-9 shrink-0 rounded-xl grid place-items-center '+(on?'bg-gradient-to-br from-violet-500 to-pink-500':'bg-zinc-800 text-zinc-400')}><${I} n=${on&&pl?'Pause':'Play'} s=${16}/></span>
+    <span class="min-w-0"><span class="block text-sm font-medium truncate">${s.name}</span><span class="block text-xs text-zinc-500">${s.demo?'Faixa de teste gerada no app':'Arquivo local, toca offline'}</span></span></button>
+   ${!s.demo&&html`<button aria-label="Remover música" onClick=${()=>del(s)} class="p-2 text-zinc-500"><${I} n="Trash2" s=${16}/></button>`}</div>`})}</div></div>`}
+
+function App(){
+ const[tab,setTab]=useState('t'),[plans,setPlans]=useLS('ib_plans',PLANS),[logs,setLogs]=useLS('ib_logs',LOGS),[run,setRun]=useState(null),[rest,setRest]=useState(null),[rp,setRp]=useState(null),
+  [songs,setSongs]=useState(DEMO),[cid,setCid]=useState(null),[pl,setPl]=useState(false),[sh,setSh]=useState(false),S=useRef({});
+ const cur=songs.find(s=>s.id===cid),ci=songs.indexOf(cur);
+ const play=i=>{const s=songs[i];if(!s)return;if(AU._id!==s.id){AU.src&&URL.revokeObjectURL(AU.src);AU.src=URL.createObjectURL(s.blob);AU._id=s.id}go();setCid(s.id)};
+ const nxt=()=>{const n=songs.length;if(n)play(sh&&n>1?rnd(n,ci):(ci+1)%n)};
+ const prv=()=>{if(AU.currentTime>3||ci<0)AU.currentTime=0;else play((ci-1+songs.length)%songs.length)};
+ const tog=()=>ci<0?play(0):AU.paused?go():AU.pause();
+ S.current={nxt,prv};
+ useEffect(()=>{AU.onplay=()=>setPl(true);AU.onpause=()=>setPl(false);AU.onended=()=>S.current.nxt();
+  (async()=>{try{const a=await tx('readonly',s=>s.getAll());setSongs(x=>[...x,...a])}catch{}})();
+  const m=navigator.mediaSession;if(m){const h={play:go,pause:()=>AU.pause(),previoustrack:()=>S.current.prv(),nexttrack:()=>S.current.nxt()};for(const a in h)try{m.setActionHandler(a,h[a])}catch{}}},[]);
+ useEffect(()=>{const m=navigator.mediaSession;if(m&&cur&&window.MediaMetadata)m.metadata=new MediaMetadata({title:cur.name,artist:'IronBeat',album:'Playlist de treino'})},[cid]);
+ const imp=async e=>{const add=[];for(const f of e.target.files){const s={id:uid(),name:f.name.replace(/\.[^.]+$/,''),blob:f};try{await tx('readwrite',o=>o.put(s))}catch{}add.push(s)}setSongs(x=>[...x,...add]);e.target.value=''};
+ const del=async s=>{try{await tx('readwrite',o=>o.delete(s.id))}catch{}if(s.id===cid){AU.pause();AU.removeAttribute('src');AU._id=0;setCid(null)}setSongs(x=>x.filter(y=>y.id!==s.id))};
+ const finish=()=>{const p=plans.find(x=>x.id===run.pid),ex={};p&&p.ex.forEach(e=>{const s=run.data[e.id].filter(x=>x.done).map(x=>({kg:+x.kg||0,reps:+x.reps||0}));if(s.length)ex[e.id]=s});
+  if(Object.keys(ex).length)setLogs(l=>[...l,{id:uid(),pid:run.pid,date:day(0),dur:Math.round((Date.now()-run.start)/1000),ex}]);
+  setRp(run.pid);setRun(null);setRest(null);setTab('r')};
+ const NAV=[['t','Treinos','Dumbbell'],['r','Resultados','Activity'],['m','Músicas','Music']];
+ return html`<div class=${'max-w-md mx-auto min-h-screen px-4 pb-52 '+(run?'pt-32':'pt-5')}>
+  ${run&&html`<${RunBar} run=${run} rest=${rest} setRest=${setRest} finish=${finish}/>`}
+  <div class=${tab==='t'?'':'hidden'}><${Treinos} plans=${plans} setPlans=${setPlans} logs=${logs} run=${run} setRun=${setRun} setRest=${setRest}/></div>
+  ${tab==='r'&&html`<${Resultados} plans=${plans} logs=${logs} rp=${rp} setRp=${setRp}/>`}
+  ${tab==='m'&&html`<${Musicas} songs=${songs} cid=${cid} pl=${pl} click=${i=>songs[i].id===cid?tog():play(i)} imp=${imp} del=${del}/>`}
+  <div class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-40 bg-zinc-950/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
+   <div class="mx-2 mb-1 rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden"><${Prog}/>
+    <div class="flex items-center gap-1.5 p-2">
+     <div class=${'w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 grid place-items-center '+(pl?'animate-pulse':'')}><${I} n="Music" s=${18}/></div>
+     <div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${cur?cur.name:'Escolha uma música'}</div><div class="text-xs text-zinc-500">${sh?'Modo aleatório':'Ordem sequencial'}</div></div>
+     <button aria-label="Alternar ordem sequencial ou aleatória" onClick=${()=>setSh(!sh)} class=${'p-2 rounded-lg '+(sh?'text-pink-400 bg-pink-500/15':'text-zinc-400')}><${I} n=${sh?'Shuffle':'ListOrdered'} s=${18}/></button>
+     <button aria-label="Anterior" onClick=${prv} class="p-2"><${I} n="SkipBack" s=${20}/></button>
+     <button aria-label="Tocar ou pausar" onClick=${tog} class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-violet-500 to-pink-500 grid place-items-center"><${I} n=${pl?'Pause':'Play'} s=${18}/></button>
+     <button aria-label="Próxima" onClick=${nxt} class="p-2"><${I} n="SkipForward" s=${20}/></button></div></div>
+   <nav class="flex border-t border-zinc-800">${NAV.map(([k,l,ic])=>html`<button key=${k} onClick=${()=>setTab(k)} class=${'flex-1 pt-2 pb-2.5 flex flex-col items-center gap-0.5 text-xs border-t-2 -mt-px '+(tab===k?'text-pink-400 border-pink-500':'text-zinc-500 border-transparent')}><${I} n=${ic}/>${l}</button>`)}</nav></div></div>`}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
